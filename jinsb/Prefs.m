@@ -63,6 +63,11 @@ static NSDictionary<NSString *, NSArray<NSDictionary *> *> *Schema(void) {
             ACT(@"downloaded", @"Downloaded videos…"),
             ACT(@"sheet", @"Open the wallpaper sheet…"),
         ],
+        @"IslandOffset": @[
+            SL(@"offset", @"Move the Dynamic Island down (pt)", 25, 0, 100, 1),
+            SL(@"x", @"Move the Dynamic Island sideways (pt)", 0, -80, 80, 1),
+            NOTE(@"The Dynamic Island (the System Aperture) is drawn lower on the screen, below the camera cutout. 0 / 0 put it back."),
+        ],
     }; });
     return schema;
 }
