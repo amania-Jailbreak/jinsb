@@ -42,6 +42,7 @@ Settings (Tweaks tab → VideoWallpaper):
 | Choose a video… | from Photos, from Files, or from a web address |
 | Browse a video catalog… | the catalog of Frame (the video wallpaper tweak), decrypted as Frame does: categories, then 9:16 thumbnails, tap to download with a progress bar |
 | Downloaded videos… | the videos kept in the app's folder; tap to use one, long press to delete |
+| Open the wallpaper sheet… | the same settings as a sheet inside SpringBoard: preview, switches, Photos / Files / URL, the catalog with a 9:16 thumbnail grid and search, the downloaded videos, and ReHook (put the video back from scratch) |
 
 When a video is chosen, a pop-up asks where it should show: both screens, the lock screen only, or the home screen only
 (that sets the two switches above).
@@ -83,6 +84,9 @@ the decoding follow Frame's own client.
 ## Changes in this fork
 
 Base: 34306/jinsb 1.0.11.
+
+Releases: <https://github.com/amania-Jailbreak/jinsb/releases>
+The script (source) version of VideoWallpaper: <https://amania-jailbreak.github.io/jinsb-source/repo.json>
 
 - `VideoWallpaper` tweak (`tweak_sources/VideoWallpaper`, `jinsb/VideoWallpaperUI.m`, `jinsb/wallpaper.mp4`):
   a video behind the lock screen and the home screen on iOS 27 (poster-based wallpaper), a settings page with a picker
