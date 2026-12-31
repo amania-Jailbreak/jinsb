@@ -29,6 +29,14 @@
     if ([NSProcessInfo.processInfo.arguments containsObject:@"tab=sources"]) tabs.selectedIndex = 2;
     self.window.rootViewController = tabs;
     [log.viewControllers.firstObject loadViewIfNeeded];      // the log's controller reads the launch arguments, whichever tab is in front
+    for (NSString *arg in NSProcessInfo.processInfo.arguments) if ([arg isEqualToString:@"prefs"]) {       // unattended runs: the VideoWallpaper settings
+        [tweaks pushViewController:[[TweakPrefsViewController alloc] initWithTweak:@"VideoWallpaper"] animated:NO]; tabs.selectedIndex = 1;
+    }
+    for (NSString *arg in NSProcessInfo.processInfo.arguments) if ([arg hasPrefix:@"catalog"]) {       // unattended runs: open the video catalog
+        extern UIViewController *vw_catalog(NSString *address);
+        NSString *address = [arg containsString:@"="] ? [arg substringFromIndex:[arg rangeOfString:@"="].location + 1] : nil;
+        [tweaks pushViewController:vw_catalog(address) animated:NO]; tabs.selectedIndex = 1;
+    }
 }
 
 

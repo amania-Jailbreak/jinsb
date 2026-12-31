@@ -60,6 +60,8 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
         field.returnKeyType = UIReturnKeyDone; field.clearButtonMode = UITextFieldViewModeWhileEditing; field.delegate = self; field.textColor = UIColor.secondaryLabelColor;
         [field addAction:[UIAction actionWithHandler:^(UIAction *a) { UITextField *f = a.sender; prefs_set(tweak, key, f.text.length ? f.text : nil); if (!f.text.length) f.text = [prefs_get(tweak, key) description]; }] forControlEvents:UIControlEventEditingDidEnd];
         cell.accessoryView = field;
+    } else if (kind == PrefAction) {
+        cell.textLabel.textColor = self.view.tintColor; cell.selectionStyle = UITableViewCellSelectionStyleDefault; cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     } else if (kind == PrefChoice) {
         // a pop-up button: the options as a menu, the chosen one as its title
         NSMutableArray *items = [NSMutableArray array]; NSString *now = [value description];
@@ -74,6 +76,11 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
     return cell;
 }
 - (BOOL)textFieldShouldReturn:(UITextField *)field { [field resignFirstResponder]; return YES; }
+- (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
+    [tv deselectRowAtIndexPath:ip animated:YES];
+    NSDictionary *r = [self settings][ip.row];
+    if ([r[@"kind"] integerValue] == PrefAction) { extern BOOL vw_action(UIViewController *host, NSString *key); vw_action(self, r[@"key"]); }
+}
 @end
 
 // ---------------- the list of tweaks ----------------

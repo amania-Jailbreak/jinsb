@@ -19,6 +19,7 @@ static NSDictionary *row(NSString *key, NSString *title, PrefKind kind, id def, 
 #define TX(k, t, d)                 row(k, t, PrefText, d, nil)
 #define CH(k, t, d, ...)            row(k, t, PrefChoice, d, @{ @"options": @[__VA_ARGS__] })
 #define NOTE(t)                     row(@"", t, PrefNote, @"", nil)
+#define ACT(k, t)                   row(k, t, PrefAction, @"", nil)
 
 static NSDictionary<NSString *, NSArray<NSDictionary *> *> *Schema(void) {
     static NSDictionary *schema; static dispatch_once_t once;
@@ -50,6 +51,16 @@ static NSDictionary<NSString *, NSArray<NSDictionary *> *> *Schema(void) {
         @"Cylinder": @[
             row(@"effect", @"Effect", PrefChoice, @"Cube", @{ @"options": jinsb_cylinder_options() }),
             NOTE(@"Swipe between home screen pages. The effect is recorded for your icon layout and recorded again when the layout changes; it stays until a respring. Effects by the authors of Cylinder and Cylinder Reborn."),
+        ],
+        @"VideoWallpaper": @[
+            SW(@"enabled", @"Show the video wallpaper", YES),
+            SW(@"showLock", @"Lock screen", YES),
+            SW(@"showHome", @"Home screen", YES),
+            SW(@"muted", @"Muted", YES),
+            SW(@"pauseInApps", @"Pause while an app is open", YES),
+            ACT(@"video", @"Choose a video…"),
+            ACT(@"catalog", @"Browse a video catalog…"),
+            ACT(@"downloaded", @"Downloaded videos…"),
         ],
     }; });
     return schema;
