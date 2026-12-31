@@ -24,6 +24,7 @@ iOS 27.0 - 27.2.1.
 | DuoMirror | for the left hand: dock on the left edge, and Reachability; iPhone Duo only |
 | Cylinder | page effects on the home screen |
 | VideoWallpaper | a looping video behind the lock screen and the home screen |
+| IslandOffset | moves the Dynamic Island down below the camera cutout and sideways (Tweaks → IslandOffset) |
 
 ## VideoWallpaper
 
