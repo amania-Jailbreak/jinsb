@@ -6,8 +6,10 @@
 #import <AVFoundation/AVFoundation.h>
 #import <CommonCrypto/CommonCrypto.h>
 #import <zlib.h>
+#import <ImageIO/ImageIO.h>
 #import "Prefs.h"
 #import "Bridge.h"
+#import "VideoWallpaperUI.h"
 
 static NSString *vw_docs(void) { return NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject; }
 static void vw_alert(UIViewController *host, NSString *title, NSString *msg) {
@@ -496,6 +498,10 @@ static UIImage *vw_video_thumb(NSString *path) {
 
 // ---------------- the rows of the settings page ----------------
 BOOL vw_action(UIViewController *host, NSString *key) {
+    if ([key isEqualToString:@"sheet"]) {       // the sheet built in SpringBoard (tweak_sources/VideoWallpaper/VWSheet.m)
+        dispatch_async(rl_tweak_queue(), ^{ vw_present_sheet(); });
+        return YES;
+    }
     if (![key isEqualToString:@"video"] && ![key isEqualToString:@"catalog"] && ![key isEqualToString:@"downloaded"]) return NO;
     if ([key isEqualToString:@"catalog"]) {
         [host.navigationController pushViewController:[[VWCatalogViewController alloc] initWithURL:kVWFrameIndex] animated:YES];
@@ -579,3 +585,85 @@ void vw_selftest(void) {
 UIViewController *vw_catalog(NSString *address) {
     return [[VWCatalogViewController alloc] initWithURL:address.length ? address : kVWFrameIndex];
 }
+
+// ---------------- helpers for the SpringBoard sheet (VWSheet.m) ----------------
+NSString *vw_library_dir_path(void) { return vw_library_dir(); }
+NSString *vw_library_path_for(NSString *name) { return vw_library_path(name); }
+BOOL vw_is_downloaded_name(NSString *name) { return vw_is_downloaded(name); }
+void vw_use_file_path(NSString *path) { vw_use_file(path); }
+NSArray<NSString *> *vw_library_files(void) {
+    NSMutableArray *a = [NSMutableArray array];
+    NSArray *all = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:vw_library_dir() error:nil] ?: @[] sortedArrayUsingSelector:@selector(compare:)];
+    for (NSString *f in all) if ([@[@"mp4", @"mov"] containsObject:f.pathExtension.lowercaseString]) [a addObject:f];
+    return a;
+}
+void vw_library_remove(NSString *name) { [[NSFileManager defaultManager] removeItemAtPath:vw_library_path(name) error:nil]; }
+void vw_wallpaper_clear(void) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    for (NSString *e in @[@"mp4", @"mov"]) [fm removeItemAtPath:[vw_docs() stringByAppendingPathComponent:[@"wallpaper." stringByAppendingString:e]] error:nil];
+}
+void vw_set_where(BOOL lock, BOOL home) { prefs_set(@"VideoWallpaper", @"showLock", @(lock)); prefs_set(@"VideoWallpaper", @"showHome", @(home)); }
+NSData *vw_decode_catalog(NSData *raw) { return vw_frame_decode(raw); }
+void vw_fetch(NSString *address, void (^done)(NSData *data, NSError *err)) {
+    NSURL *url = vw_url(address);
+    if (!url.scheme.length) { if (done) done(nil, [NSError errorWithDomain:@"vw" code:2 userInfo:@{ NSLocalizedDescriptionKey: T(@"not a web address") }]); return; }
+    [[NSURLSession.sharedSession dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *resp, NSError *err) { if (done) done(data, err); }] resume];
+}
+void vw_download_to(NSString *address, NSString *dest, void (^progress)(double), void (^done)(NSString *path, NSError *err)) {
+    NSURL *url = vw_url(address);
+    if (!url.scheme.length) { if (done) done(nil, [NSError errorWithDomain:@"vw" code:2 userInfo:@{ NSLocalizedDescriptionKey: T(@"not a web address") }]); return; }
+    [VWDownloader.shared download:url to:dest progress:progress done:done];
+}
+BOOL vw_copy_file(NSString *from, NSString *to) {
+    NSFileManager *fm = NSFileManager.defaultManager; [fm removeItemAtPath:to error:nil];
+    return [fm copyItemAtPath:from toPath:to error:nil];
+}
+NSString *vw_frame_index_url(void) { return kVWFrameIndex; }
+NSString *vw_size_text(long long n) { return vw_size(n); }
+UIImage *vw_video_thumb_for_path(NSString *path) { return vw_video_thumb(path); }
+static NSOperationQueue *vw_thumb_q(void) {
+    static NSOperationQueue *q; static dispatch_once_t once; dispatch_once(&once, ^{ q = [NSOperationQueue new]; q.maxConcurrentOperationCount = 10; });
+    return q;
+}
+static NSCache *vw_thumb_cache(void) {
+    static NSCache *c; static dispatch_once_t once; dispatch_once(&once, ^{ c = [NSCache new]; c.countLimit = 120; });
+    return c;
+}
+void vw_thumb_for_url(NSString *address, void (^done)(NSData *jpeg)) {
+    NSData *have = [vw_thumb_cache() objectForKey:address];
+    if (have) { done(have); return; }
+    NSURL *url = vw_url(address);
+    if (!url.scheme.length) return;
+    [vw_thumb_q() addOperationWithBlock:^{
+        NSData *cached = [vw_thumb_cache() objectForKey:address];
+        if (!cached) {
+            NSData *d = [NSData dataWithContentsOfURL:url];
+            cached = d.length ? vw_thumb_data(d) : nil;
+            if (cached.length) [vw_thumb_cache() setObject:cached forKey:address];
+        }
+        if (cached.length && done) dispatch_async(dispatch_get_main_queue(), ^{ done(cached); });
+    }];
+}
+NSData *vw_thumb_data(NSData *raw) {          // a small JPEG for the grid (webp / any image the system can read)
+    if (!raw.length) return nil;
+    CGImageSourceRef src = CGImageSourceCreateWithData((__bridge CFDataRef)raw, NULL);
+    if (!src) return nil;
+    NSDictionary *opts = @{ (id)kCGImageSourceCreateThumbnailFromImageAlways: @YES, (id)kCGImageSourceThumbnailMaxPixelSize: @(420), (id)kCGImageSourceCreateThumbnailWithTransform: @YES };
+    CGImageRef img = CGImageSourceCreateThumbnailAtIndex(src, 0, (__bridge CFDictionaryRef)opts);
+    CFRelease(src);
+    if (!img) return nil;
+    UIImage *u = [UIImage imageWithCGImage:img];
+    CGImageRelease(img);
+    return UIImageJPEGRepresentation(u, 0.72);
+}
+
+
+// ---------------- for script tweaks (jinsb sources): open the sheet built in SpringBoard ----------------
+@interface VWSheetLauncher : NSObject
++ (void)open;
++ (BOOL)available;
+@end
+@implementation VWSheetLauncher
++ (void)open { dispatch_async(rl_tweak_queue(), ^{ vw_present_sheet(); }); }
++ (BOOL)available { return YES; }
+@end

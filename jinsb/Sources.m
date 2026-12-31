@@ -188,7 +188,7 @@ void sources_icon(NSDictionary *item, void (^done)(UIImage *)) {
 // ---------------- settings ----------------
 NSArray<NSDictionary *> *sources_prefs_schema(NSString *identifier) {
     NSArray *rows = sources_installed_package(identifier)[@"prefs"]; if (![rows isKindOfClass:NSArray.class] || !rows.count) return nil;
-    NSDictionary *kinds = @{ @"switch": @(PrefSwitch), @"slider": @(PrefSlider), @"text": @(PrefText), @"choice": @(PrefChoice), @"note": @(PrefNote) };
+    NSDictionary *kinds = @{ @"switch": @(PrefSwitch), @"slider": @(PrefSlider), @"text": @(PrefText), @"choice": @(PrefChoice), @"note": @(PrefNote), @"action": @(PrefAction) };
     NSMutableArray *out = [NSMutableArray array];
     for (NSDictionary *r in rows) {
         if (![r isKindOfClass:NSDictionary.class]) continue;

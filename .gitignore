@@ -5,3 +5,4 @@ xcuserdata/
 .DS_Store
 build-release/
 out/
+vw_public/

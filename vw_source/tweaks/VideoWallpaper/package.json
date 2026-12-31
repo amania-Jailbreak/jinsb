@@ -1,0 +1,51 @@
+{
+  "id": "com.amania.videowallpaper",
+  "name": "VideoWallpaper",
+  "version": "1.0",
+  "author": "amania",
+  "section": "Wallpaper",
+  "description": "A looping video behind the lock screen and the home screen, played from a web address. Pauses in apps, in the always-on display and when the screen is off.",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Show the video wallpaper",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "showLock",
+      "title": "Lock screen",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "showHome",
+      "title": "Home screen",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "muted",
+      "title": "Muted",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "pauseInApps",
+      "title": "Pause while an app is open",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "url",
+      "title": "Video address",
+      "kind": "text",
+      "default": "https://raw.githubusercontent.com/amania-Jailbreak/jinsb/main/jinsb/wallpaper.mp4"
+    },
+    {
+      "key": "sheet",
+      "title": "Open the wallpaper sheet…",
+      "kind": "action"
+    }
+  ]
+}

@@ -21,6 +21,7 @@
 extern int g_rl_ready;
 extern uint64_t rl_c(const char *function, int nargs, ...);
 extern BOOL rl_tweak_on(NSString *name);
+void vw_rehook(void);
 
 static AVQueuePlayer *gPlayer;
 static AVPlayerLayer *gLayer;
@@ -40,12 +41,13 @@ static NSString *vw_video_path(void) {
             if (stat(src, &st) != 0 || st.st_size <= 0) continue;
             char dst[512]; snprintf(dst, sizeof dst, "/private/var/mobile/Library/Caches/vw_%s", name.UTF8String);
             if (stat(dst, &ds) != 0 || ds.st_size != st.st_size || ds.st_mtime != st.st_mtime) {
+                rl_log(@"[VW] copy %s -> %s (src mtime %ld size %lld, dst mtime %ld size %lld)", src, dst, (long)st.st_mtime, (long long)st.st_size, (long)ds.st_mtime, (long long)ds.st_size);
                 FILE *in = fopen(src, "rb"), *out = fopen(dst, "wb");
                 if (in && out) { char buf[1 << 16]; size_t n; while ((n = fread(buf, 1, sizeof buf, in)) > 0) fwrite(buf, 1, n, out); }
                 if (in) fclose(in);
                 if (out) fclose(out);
                 struct timespec ts[2] = { st.st_atimespec, st.st_mtimespec };
-                utimensat(AT_FDCWD, dst, ts, 0);            // keep the time of the source, so a copy is not made again
+                if (utimensat(AT_FDCWD, dst, ts, 0) != 0) rl_log(@"[VW] utimensat failed: %d", errno);
             }
             if (stat(dst, &ds) == 0 && ds.st_size > 0) return @(dst);
         }
@@ -69,7 +71,7 @@ static BOOL vw_source_changed(void) {
     if (!p) return NO;
     struct stat st; memset(&st, 0, sizeof st); stat(p.fileSystemRepresentation, &st);
     BOOL changed = !gUsedPath || ![gUsedPath isEqualToString:p] || st.st_mtime != gUsedMTime || st.st_size != gUsedSize;
-    if (changed) { gUsedPath = p; gUsedMTime = st.st_mtime; gUsedSize = st.st_size; }
+    if (changed) { rl_log(@"[VW] source changed: %@ mtime %ld size %lld", p, (long)st.st_mtime, (long long)st.st_size); gUsedPath = p; gUsedMTime = st.st_mtime; gUsedSize = st.st_size; }
     return changed;
 }
 
@@ -225,6 +227,12 @@ static void vw_tick(void) {
         vw_reload();
     }
     if (!gPlayer && vw_player()) return;
+    if (!gLayer && gPlayer && gView) {          // after a reload (a new video): the layer goes back on the view
+        gLayer = [AVPlayerLayer playerLayerWithPlayer:gPlayer];
+        gLayer.videoGravity = AVLayerVideoGravityResizeAspectFill;
+        gLayer.frame = gView.bounds;
+        [gView.layer addSublayer:gLayer];
+    }
     if (gView && gView.superview && gView.window == gWin && !gWin.hidden) {
         UIView *c = gView.superview;
         NSArray *subs = c.subviews;
@@ -260,8 +268,14 @@ static void vw_tick(void) {
         lastLocked = locked; lastInApp = gInApp; lastShow = show;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * NSEC_PER_SEC)), rl_tweak_queue(), ^{ vw_tick(); });
     }
-    if (pause) { if (gPlayer.rate != 0) [gPlayer pause]; }
-    else { if (gPlayer.rate == 0) [gPlayer play]; }
+    static int stuck;
+    if (pause) { stuck = 0; if (gPlayer.rate != 0) [gPlayer pause]; }
+    else {
+        if (gPlayer.rate == 0) [gPlayer play];
+        BOOL playing = gPlayer.rate != 0 || gPlayer.timeControlStatus != 0;      // 1 waiting, 2 playing
+        if (playing) stuck = 0;
+        else if (++stuck >= 4) { stuck = 0; rl_log(@"[VW] the player is stuck - putting the video back"); vw_rehook(); return; }
+    }
     vw_loop_fallback();
 }
 
@@ -271,6 +285,16 @@ static void vw_tick(void) {
     gInApp = newDisplay != nil;
 }
 %end
+
+NSString *vw_playable_path(void) { return vw_video_path(); }
+
+// put the video back from scratch: the view and the player are made again (the ReHook button of the sheet)
+void vw_rehook(void) {
+    if (gLayer) { [gLayer removeFromSuperlayer]; gLayer = nil; }
+    if (gView) { [gView removeFromSuperview]; gView = nil; }
+    gLooper = nil; gPlayer = nil; gWin = nil; gUsedPath = nil; gTried = 0;
+    vw_tick();
+}
 
 static void vw_schedule(void);
 

@@ -61,6 +61,7 @@ static NSDictionary<NSString *, NSArray<NSDictionary *> *> *Schema(void) {
             ACT(@"video", @"Choose a video…"),
             ACT(@"catalog", @"Browse a video catalog…"),
             ACT(@"downloaded", @"Downloaded videos…"),
+            ACT(@"sheet", @"Open the wallpaper sheet…"),
         ],
     }; });
     return schema;

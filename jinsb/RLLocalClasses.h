@@ -11,4 +11,4 @@
     "NSScanner NSRegularExpression NSTextCheckingResult NSPredicate NSSortDescriptor NSExpression " \
     "NSJSONSerialization NSPropertyListSerialization NSKeyedArchiver NSKeyedUnarchiver " \
     "NSFormatter NSDateFormatter NSNumberFormatter NSByteCountFormatter NSDateComponentsFormatter NSISO8601DateFormatter NSRelativeDateTimeFormatter NSListFormatter NSMeasurementFormatter " \
-    "NSCalendar NSDateComponents NSLocale NSTimeZone NSDateInterval NSMeasurement NSUnit"
+    "NSCalendar NSDateComponents NSLocale NSTimeZone NSDateInterval NSMeasurement NSUnit VWSheetLauncher"

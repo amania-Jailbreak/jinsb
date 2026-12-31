@@ -79,7 +79,10 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [tv deselectRowAtIndexPath:ip animated:YES];
     NSDictionary *r = [self settings][ip.row];
-    if ([r[@"kind"] integerValue] == PrefAction) { extern BOOL vw_action(UIViewController *host, NSString *key); vw_action(self, r[@"key"]); }
+    if ([r[@"kind"] integerValue] == PrefAction) {
+        if (sources_installed_package(_tweak)) { NSString *t = _tweak, *k = r[@"key"]; dispatch_async(rl_tweak_queue(), ^{ script_action(t, k); }); }
+        else { extern BOOL vw_action(UIViewController *host, NSString *key); vw_action(self, r[@"key"]); }
+    }
 }
 @end
 

@@ -387,6 +387,19 @@ void script_set_active(NSString *identifier, BOOL active) {
     }
     else if (active) script_start(identifier);
 }
+BOOL script_action(NSString *identifier, NSString *key) {      // an action row of a source tweak's settings page
+    once(); ScriptTweak *tw; @synchronized (gTweaks) { tw = gTweaks[identifier]; }
+    if (!tw || !tw.active) return NO;
+    __block BOOL ok = NO;
+    void (^run)(void) = ^{ @autoreleasepool { @try {
+        JSValue *fn = tw.context[@"onAction"];
+        if (fn.isUndefined || fn.isNull) return;
+        JSValue *r = [fn callWithArguments:@[key ?: @""]];
+        ok = r.isBoolean ? r.toBool : !r.isUndefined;
+    } @catch (id e) { rl_log(@"[JS %@] onAction: %@", identifier, e); } } };
+    if (rl_on_tweak_thread()) run(); else dispatch_sync(rl_tweak_queue(), run);
+    return ok;
+}
 BOOL script_is_running(NSString *identifier) { once(); @synchronized (gTweaks) { return gTweaks[identifier].active; } }
 
 NSString *script_eval(NSString *code) {
